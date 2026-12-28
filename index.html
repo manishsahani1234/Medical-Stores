@@ -157,7 +157,7 @@ nav.crumb{border:0;margin-top:16px;display:flex;flex-wrap:wrap;gap:8px}
 .steps li.on b,.steps li.done b{background:var(--p);color:#fff}
 .steps li.on::before,.steps li.done::before{background:var(--p)}
 .fab{position:fixed;right:16px;bottom:20px;z-index:26;display:flex;flex-direction:column;align-items:flex-end;gap:10px}
-.fab-items{display:none;flex-direction:column;align-items:flex-end;gap:8px}
+.fab-items{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
 .fab.show .fab-items{display:flex}
 .fab-items>*{display:flex;gap:8px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:30px;padding:10px 16px;box-shadow:0 4px 14px #0003;font-size:14px}
 .fab-main{width:54px;height:54px;border-radius:50%;background:var(--a);color:#fff;display:grid;place-items:center;box-shadow:0 6px 16px #0004}
@@ -197,6 +197,27 @@ h2{font-size:clamp(18px,4.5vw,22px)}
 }
 @media(max-width:400px){#pinBtn{display:none}}
 @media(max-width:340px){.grid{grid-template-columns:1fr}.logo{font-size:15px}}
+
+/* ===== slider, buttons, upload ===== */
+.slider{position:relative;width:min(420px,45%);aspect-ratio:16/10;flex:none;border-radius:16px;overflow:hidden;background:var(--soft)}
+.slide{position:absolute;inset:0;opacity:0;transition:opacity .6s}
+.slide.on{opacity:1}
+.slide .ph{height:100%;border-radius:0}
+.hero .slide .ph img,.hero .slide .ph .ms{height:auto}
+.hero .slide .ph img{width:100%;height:100%}
+.hero .slide .ph .ms{font-size:64px;width:1em}
+.slide figcaption{position:absolute;left:0;right:0;bottom:0;padding:22px 12px 26px;background:linear-gradient(transparent,#000c);color:#fff;font-weight:600;font-size:14px;text-align:center}
+.dots{position:absolute;left:0;right:0;bottom:8px;display:flex;justify-content:center;gap:8px}
+.dots button{width:10px;height:10px;border-radius:5px;background:#fff8}
+.dots button.on{width:24px;background:#fff}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+footer a.act,a.act{display:inline-flex;align-items:center;gap:6px;color:#fff;padding:10px 14px;border-radius:30px;font-weight:600;font-size:13px;min-height:44px}
+.drop{display:grid;justify-items:center;gap:8px;border:2px dashed var(--p2);border-radius:14px;padding:22px;text-align:center;cursor:pointer;margin-bottom:10px}
+.drop>.ms{font-size:44px;color:var(--p2)}
+.drop img{max-width:100%;max-height:340px;border-radius:10px}
+.drop img[hidden]{display:none}
+@media(max-width:760px){.hero{flex-direction:column;align-items:stretch}.slider{width:100%}}
+footer{padding-bottom:230px}
 </style>
 </head>
 <body>
@@ -210,12 +231,24 @@ const STORE = {
   whatsapp: "917388197123",
   phone: "+917388197123",
   address: "",     // Dukaan ka poora pata likhein
+  sampleMap: "Hazratganj, Lucknow", // Jab tak asli jagah na bharein, ye namuna map dikhega
   mapQuery: "",    // Google Maps mein jo likhne par aapki dukaan dikhe, ya "26.0000,80.0000" (latitude,longitude)
   image: "",       // Home page ki photo, jaise "dukaan.jpg"
   freeAbove: 499,
   delivery: 40,
-  perPage: 8       // ek page par kitne product
+  perPage: 8,      // ek page par kitne product
+  instagram: "",   // apna page link daalein to footer mein button aa jayega
+  facebook: "",
+  youtube: ""
 };
+// Home page ke badalte banner. image mein apni photo ka naam likh sakte hain.
+const SLIDES = [
+  {title:"Aapki apni dawai ki dukaan", icon:"storefront", image:"https://commons.wikimedia.org/wiki/Special:FilePath/NanningTianchiShanPharmacy.jpg?width=900", wiki:""},
+  {title:"Parchi bhejein, dawai mangayein", icon:"prescriptions", image:"", wiki:"Medical prescription"},
+  {title:"BP monitor aur health devices", icon:"monitor_heart", image:"https://commons.wikimedia.org/wiki/Special:FilePath/2020_Sfigmomanometr_elektroniczny.jpg?width=900", wiki:""},
+  {title:"Lab test ki booking", icon:"science", image:"", wiki:"Medical laboratory"},
+  {title:"Doctor se salah", icon:"stethoscope", image:"", wiki:"Stethoscope"}
+];
 const CATS = [], P = [];
 function addCategory(cat, items){ CATS.push(cat); items.forEach(i => P.push({...i, cat: cat.key})); }
 
@@ -311,6 +344,13 @@ let PAGE="index";
 for(const id in cart) if(!P.some(p=>p.id===id)) delete cart[id];
 
 /* ---------- common header / footer ---------- */
+const actions=()=>[
+ ["tel:"+STORE.phone,"call","Call","#2563eb"],
+ ["https://wa.me/"+STORE.whatsapp,"chat","WhatsApp","#15803d"],
+ ["#prescription","upload_file","Parchi Upload","#c2410c"],
+ ["https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(STORE.mapQuery||STORE.address||STORE.sampleMap),"location_on","Location","#b91c1c"],
+ [STORE.instagram,"photo_camera","Instagram","#a21caf"],[STORE.facebook,"thumb_up","Facebook","#1d4ed8"],[STORE.youtube,"play_circle","YouTube","#b91c1c"]
+].filter(x=>x[0]).map(x=>`<a class="act" style="background:${x[3]}" href="${x[0]}" ${x[0].startsWith("http")?'target="_blank" rel="noopener"':""}><span class="ms">${x[1]}</span>${x[2]}</a>`).join("");
 const links=l=>l.map(n=>`<a href="#${n[0]}" class="${n[0]===PAGE?"on":""}">${n[1]}</a>`).join("");
 const NAV=[["index","Home"],["products","Sabhi Products"],...CATS.map(c=>[c.page,c.name]),["prescription","Prescription"],["lab-tests","Lab Tests"],["doctor","Doctor"],["help","Help"],["contact","Map"]];
 document.body.insertAdjacentHTML("afterbegin",`<header><div class="wrap top">
@@ -325,16 +365,15 @@ document.body.insertAdjacentHTML("afterbegin",`<header><div class="wrap top">
 <div class="overlay" id="overlay"></div>
 <aside class="drawer" id="drawer" aria-label="Menu"><div class="dh"><b>Medical Store Menu</b><button class="hbtn" id="closeBtn" aria-label="Band karein"><span class="ms">close</span></button></div><div class="side">${links(NAV)}<button id="pinBtn2"><span class="ms">location_on</span>Pincode badlein</button></div></aside>`);
 $("page").insertAdjacentHTML("afterend",`<footer><div class="wrap">
-<div><h4>Medical Store</h4><p>Yahan di gayi jaankari doctor ki salah ka vikalp nahi hai. Photos sirf samjhane ke liye hain.</p></div>
-<div><h4>Links</h4><a href="#products">Products</a><a href="#prescription">Prescription</a><a href="#contact">Sampark aur Map</a><a href="#credits">Photo Credits</a></div>
-<div><h4>Sampark</h4><a href="tel:${STORE.phone}">${STORE.phone}</a><a href="https://wa.me/${STORE.whatsapp}" target="_blank" rel="noopener">WhatsApp par baat karein</a><p>Emergency mein <a href="tel:112" style="display:inline;text-decoration:underline">112</a> par call karein.</p></div>
+<div><h4>Medical Store</h4><p><b>Zaroori soochna:</b> Is website ki jaankari sirf aam madad ke liye hai. Koi bhi dawai lene se pehle doctor ya pharmacist ki salah zaroor lein. Tasveerein sirf samjhane ke liye hain, asli pack alag dikh sakta hai.</p></div>
+<div><h4>Links</h4><a href="#products">Sabhi Products</a><a href="#prescription">Parchi Upload</a><a href="#lab-tests">Lab Tests</a><a href="#help">Help</a><a href="#credits">Photo Credits</a></div>
+<div><h4>Humse judein</h4><div class="acts">${actions()}</div><p style="margin-top:10px">Phone: ${STORE.phone}<br>Emergency mein <a href="tel:112" style="display:inline;text-decoration:underline">112</a> par call karein.</p></div>
 </div></footer>
 <div class="bottom"><a href="#index"><span class="ms">home</span>Home</a><a href="#products"><span class="ms">grid_view</span>Products</a><a href="#prescription"><span class="ms">upload_file</span>Parchi</a><a href="#contact"><span class="ms">location_on</span>Map</a><a href="#cart"><span class="ms">shopping_cart</span>Cart</a></div>
 <div class="fab" id="fab"><div class="fab-items">
 <a href="https://wa.me/${STORE.whatsapp}" target="_blank" rel="noopener"><span class="ms">chat</span>WhatsApp</a>
 <a href="tel:${STORE.phone}"><span class="ms">call</span>Call karein</a>
-<button id="upBtn"><span class="ms">arrow_upward</span>Upar jaayein</button></div>
-<button class="fab-main" id="fabBtn" aria-label="Quick menu" aria-expanded="false"><span class="ms">add</span></button></div>
+<a href="#prescription"><span class="ms">upload_file</span>Upload Dawai Parchi</a></div></div>
 <div class="toast" id="toast" role="status"></div>`);
 
 /* ---------- photos ---------- */
@@ -427,22 +466,68 @@ function cartPage(){
     toast("WhatsApp mein Send dabakar order bhejein");
   };
 }
+const mapQ=()=>STORE.mapQuery||STORE.address||STORE.sampleMap;
+const mapHTML=()=>`${STORE.mapQuery||STORE.address?"":'<p class="muted" style="margin-top:12px">Ye namuna map hai, dukaan ki asli jagah nahi.</p>'}<iframe class="map" title="Google Map" loading="lazy" src="https://maps.google.com/maps?q=${encodeURIComponent(mapQ())}&z=15&output=embed"></iframe>`;
+let timer;
+function startSlider(){
+  const slides=[...document.querySelectorAll(".slide")],dots=[...document.querySelectorAll("[data-slide]")];let n=0;
+  const show=i=>{n=(i+slides.length)%slides.length;slides.forEach((s,k)=>s.classList.toggle("on",k===n));dots.forEach((d,k)=>d.classList.toggle("on",k===n))};
+  const play=()=>{clearInterval(timer);timer=setInterval(()=>show(n+1),3500)};
+  dots.forEach(d=>d.onclick=()=>{show(+d.dataset.slide);play()});
+  let x=0;const box=$("slider");
+  box.ontouchstart=e=>x=e.touches[0].clientX;
+  box.ontouchend=e=>{const dx=e.changedTouches[0].clientX-x;if(Math.abs(dx)>40){show(n+(dx<0?1:-1));play()}};
+  play();
+}
+
+/* ---------- parchi ki photo WhatsApp par ---------- */
+const RX_MSG="Namaste, mujhe ye dawai chahiye. Photo me jitna likha hai.";
+const touch=()=>matchMedia("(pointer:coarse)").matches;
+function toPng(file){return createImageBitmap(file).then(bm=>{const k=Math.min(1,1600/Math.max(bm.width,bm.height)),c=document.createElement("canvas");c.width=bm.width*k;c.height=bm.height*k;c.getContext("2d").drawImage(bm,0,0,c.width,c.height);return new Promise(r=>c.toBlob(r,"image/png"))})}
+function rxPage(){
+  $("page").innerHTML=head("Prescription se order")+`<div class="box cartwrap">
+  <label class="drop" for="rxFile"><span class="ms">add_a_photo</span><b>Parchi ki photo chunein ya kheenchein</b><img id="rxShow" alt="Chuni gayi parchi" hidden></label>
+  <input type="file" id="rxFile" accept="image/*,.pdf" class="field">
+  <button class="btn full" id="rxSend"><span class="ms">send</span>Photo WhatsApp par bhejein</button>
+  <p class="rx" id="rxHelp" style="margin-top:10px"></p>
+  <p class="muted" style="margin-top:10px">Store ka WhatsApp number: <b>${STORE.phone}</b></p>
+  <button class="btn line" id="copyNo" style="margin-top:6px">Number copy karein</button></div>`;
+  let file=null,png=null;
+  const help=t=>$("rxHelp").textContent=t;
+  $("rxFile").onchange=async e=>{
+    file=e.target.files[0]||null;png=null;$("rxShow").hidden=true;help("");
+    if(!file||!file.type.startsWith("image/"))return;
+    $("rxShow").src=URL.createObjectURL(file);$("rxShow").hidden=false;
+    try{png=await toPng(file)}catch(err){}
+  };
+  $("copyNo").onclick=()=>navigator.clipboard?.writeText(STORE.phone).then(()=>toast("Number copy ho gaya"),()=>toast(STORE.phone));
+  $("rxSend").onclick=async()=>{
+    if(!file)return toast("Pehle parchi ki photo chunein");
+    if(touch()&&navigator.canShare?.({files:[file]})){
+      help("Khulne wali list mein WhatsApp chunein, phir store ka number "+STORE.phone+" chunkar Send dabayein.");
+      try{await navigator.share({files:[file],text:RX_MSG})}catch(err){if(err.name!=="AbortError")help("Share nahi ho paya. WhatsApp mein 📎 dabakar photo jodein.")}
+      return;
+    }
+    let copied=false;
+    if(png&&window.ClipboardItem){try{await navigator.clipboard.write([new ClipboardItem({"image/png":png})]);copied=true}catch(err){}}
+    help(copied?"Photo copy ho gayi hai. WhatsApp chat mein Ctrl+V dabayein, phir Send karein.":"WhatsApp chat mein 📎 dabakar yahi photo jodein, phir Send karein.");
+    wa(RX_MSG);
+  };
+}
 const R={
-  index(){$("page").innerHTML=`<div class="hero"><div><h1>Dawai aur health saaman,<br>ghar baithe order karein</h1><p>Product chunein aur WhatsApp par order bhej dein.</p><a class="btn o" href="#products">Shopping shuru karein <span class="ms">arrow_forward</span></a></div>${photo({image:STORE.image,wiki:"Pharmacy"},"storefront","Medical store")}</div>
+  index(){const slides=STORE.image?[{title:"Medical Store",icon:"storefront",image:STORE.image},...SLIDES]:SLIDES;
+    $("page").innerHTML=`<div class="hero"><div><h1>Dawai aur health saaman,<br>ghar baithe order karein</h1><p>Product chunein ya parchi ki photo bhejein.</p><a class="btn o" href="#products">Shopping shuru karein <span class="ms">arrow_forward</span></a></div>
+    <div class="slider" id="slider">${slides.map((s,i)=>`<figure class="slide ${i?"":"on"}">${photo(s,s.icon,s.title)}<figcaption>${s.title}</figcaption></figure>`).join("")}<div class="dots">${slides.map((s,i)=>`<button data-slide="${i}" class="${i?"":"on"}" aria-label="Photo ${i+1}"></button>`).join("")}</div></div></div>
     <div class="quick">${[["prescription","upload_file","Prescription","Parchi bhejein"],["lab-tests","science","Lab Test","Booking enquiry"],["doctor","stethoscope","Doctor","Appointment enquiry"],["contact","location_on","Map","Dukaan ka raasta"]].map(q=>`<a class="q" href="#${q[0]}"><span class="ms">${q[1]}</span><div>${q[2]}<small>${q[3]}</small></div></a>`).join("")}</div>
-    <h2>Category se kharidein</h2>${catCards()}<h2>Kuch products</h2><div class="grid">${CATS.map(c=>P.find(p=>p.cat===c.key)).filter(Boolean).map(card).join("")}</div>`},
+    <h2>Category se kharidein</h2>${catCards()}<h2>Kuch products</h2><div class="grid">${CATS.map(c=>P.find(p=>p.cat===c.key)).filter(Boolean).map(card).join("")}</div><h2>Hamari location</h2>${mapHTML()}`;startSlider()},
   products(){const q=query.trim();
     listPage(P.filter(p=>p.name.toLowerCase().includes(q.toLowerCase())),q?"Search results":"Sabhi Products",true)},
-  prescription(){$("page").innerHTML=head("Prescription se order")+`<div class="box cartwrap">${photo({wiki:"Medical prescription"},"prescriptions","Prescription")}<p class="muted">Parchi ki photo chunein, phir WhatsApp khulne par wahi photo chat mein attach karein.</p><input type="file" id="rxFile" accept="image/*,.pdf" class="field" style="margin-top:12px"><button class="btn" id="rxSend"><span class="ms">send</span>WhatsApp par bhejein</button></div>`;
-    $("rxSend").onclick=()=>$("rxFile").files[0]?wa("Namaste, mujhe is prescription ki dawai chahiye. Photo attach kar raha/rahi hoon."):toast("Pehle parchi ki photo chunein")},
+  prescription:rxPage,
   "lab-tests"(){$("page").innerHTML=head("Lab Tests")+`<div class="box">${photo({wiki:"Medical laboratory"},"science","Lab")}${LABS.map(l=>`<div class="row"><span>${l.name}${l.price?" - ₹"+l.price:""}</span><button class="btn line" data-msg="Namaste, mujhe ${l.name} test book karna hai.">Book</button></div>`).join("")}</div>`},
   doctor(){$("page").innerHTML=head("Doctor Consult")+`<div class="two">${DOCS.map(d=>`<div class="box">${photo(d,"stethoscope",d.name)}<h3>${d.name}</h3><p class="muted">${d.about}</p><button class="btn line" data-msg="Namaste, mujhe ${d.name} se appointment chahiye.">Enquiry karein</button></div>`).join("")}</div>`},
   cart:cartPage,
   help(){$("page").innerHTML=head("Help")+[["Order kaise karein?","Product cart mein daalein, Cart page kholein, naam aur pata bharein, phir WhatsApp par order bhejein. Store ke confirm karne par order pakka hoga."],["Payment kaise hoga?","Website par koi payment nahi li jaati. Store se delivery par ya UPI se tay karein."],["Parchi wali dawai ka kya?","Jin par Prescription zaroori likha hai, unke liye doctor ki valid parchi dikhani hogi."]].map(f=>`<details><summary>${f[0]}</summary><p>${f[1]}</p></details>`).join("")},
-  contact(){const q=STORE.mapQuery||STORE.address,e=encodeURIComponent(q||"India");
-    $("page").innerHTML=head("Sampark aur Map")+`<div class="box"><p>${STORE.address||"Dukaan ka pata jald joda jayega."}</p><p>Phone: <a href="tel:${STORE.phone}">${STORE.phone}</a></p>
-    <a class="btn" href="https://wa.me/${STORE.whatsapp}" target="_blank" rel="noopener">WhatsApp</a> ${q?`<a class="btn o" href="https://www.google.com/maps/dir/?api=1&destination=${e}" target="_blank" rel="noopener">Raasta dekhein</a>`:""}</div>
-    <iframe class="map" title="Google Map" loading="lazy" src="https://maps.google.com/maps?q=${e}&z=${q?16:4}&output=embed"></iframe>`},
+  contact(){$("page").innerHTML=head("Sampark aur Map")+`<div class="box"><p>${STORE.address||"Dukaan ka pata jald joda jayega."}</p><p>Phone: <a href="tel:${STORE.phone}">${STORE.phone}</a></p><div class="acts">${actions()}</div></div>${mapHTML()}`},
   credits(){$("page").innerHTML=head("Photo Credits")+'<p class="muted">Photos Wikipedia / Wikimedia Commons se hain. Lekhak aur license har photo ke link par diya hai.</p><div class="box" id="cr"></div>';
     const all=[...P,...CATS,...DOCS,...["Pharmacy","Medical prescription","Medical laboratory"].map(w=>({wiki:w,name:w}))],seen=new Set();
     all.forEach(async i=>{const s=i.image||(i.wiki&&await wikiImage(i.wiki));if(!$("cr")||!s||!/^https/.test(s)||seen.has(s))return;seen.add(s);
@@ -457,7 +542,7 @@ function render(){
   const cat=CATS.find(c=>c.page===name);
   PAGE=cat||R[name]?name:"index";
   try{query=decodeURIComponent(q||"")}catch(e){query=""}
-  $("search").value=query;step=1;
+  $("search").value=query;step=1;clearInterval(timer);
   const m=$("page");m.onclick=null;m.className="wrap page";
   if(cat)listPage(P.filter(p=>p.cat===cat.key),cat.name);else R[PAGE]();
   if(PAGE!=="index"&&PAGE!=="cart"){
@@ -476,13 +561,10 @@ const toggle=(box,btn,open)=>{$(box).classList.toggle("show",open);$(btn).setAtt
 $("menuBtn").onclick=()=>{toggle("mega","megaBtn",false);menu(true)};
 $("closeBtn").onclick=$("overlay").onclick=()=>menu(false);
 $("megaBtn").onclick=()=>toggle("mega","megaBtn");
-$("fabBtn").onclick=()=>toggle("fab","fabBtn");
-$("upBtn").onclick=()=>{toggle("fab","fabBtn",false);scrollTo({top:0,behavior:"smooth"})};
 $("pinBtn2").onclick=()=>{menu(false);$("pinBtn").click()};
-document.addEventListener("keydown",e=>{if(e.key==="Escape"){menu(false);toggle("mega","megaBtn",false);toggle("fab","fabBtn",false)}});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){menu(false);toggle("mega","megaBtn",false)}});
 document.addEventListener("click",e=>{
   if(!e.target.closest("#mega,#megaBtn"))toggle("mega","megaBtn",false);
-  if(!e.target.closest("#fab"))toggle("fab","fabBtn",false);
 });
 
 /* ---------- clicks: page scroll nahi hoti ---------- */
@@ -504,7 +586,7 @@ if(load("ms_dark",false))document.body.classList.add("dark");
 
 /* ---------- page badalna ---------- */
 $("searchForm").onsubmit=e=>{e.preventDefault();const h="#products?q="+encodeURIComponent($("search").value);location.hash===h?render():location.hash=h};
-window.addEventListener("hashchange",()=>{menu(false);toggle("mega","megaBtn",false);toggle("fab","fabBtn",false);render();scrollTo({top:0,behavior:"instant"})});
+window.addEventListener("hashchange",()=>{menu(false);toggle("mega","megaBtn",false);render();scrollTo({top:0,behavior:"instant"})});
 render();
 </script>
 </body>
